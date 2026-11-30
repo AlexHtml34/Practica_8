@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voleibol 2D Arcade - Edición Torneo Pro</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #FF007F, #7928CA, #00DFD8);
+            background-size: 400% 400%;
+            animation: gradientBG 10s ease infinite;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            color: #FFFFFF;
+            user-select: none;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        h1 {
+            margin: 0 0 8px 0;
+            font-size: 2rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Contenedor de Marcadores Redondos */
+        .scoreboard-container {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 12px;
+        }
+
+        .team-badge {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 22px;
+            border-radius: 50px;
+            font-weight: bold;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.35);
+            border: 3px solid rgba(255, 255, 255, 0.85);
+        }
+
+        .team-green {
+            background: linear-gradient(135deg, #00A844, #00E676);
+            color: #062111;
+        }
+
+        .team-pink {
+            background: linear-gradient(135deg, #E91E63, #FF6EC7);
+        }
+
+        .team-name {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .score-circle {
+            background: #FFFFFF;
+            color: #111e38;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            font-weight: 900;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.25);
+        }
+
+        .sets-won-pill {
+            background: rgba(0, 0, 0, 0.28);
+            color: #FFFFFF;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .set-indicator {
+            background: rgba(17, 30, 56, 0.9);
+            border: 3px solid #FFD700;
+            border-radius: 50px;
+            padding: 8px 22px;
+            text-align: center;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .set-indicator .set-title {
+            font-size: 1.1rem;
+            font-weight: 900;
+            color: #FFD700;
+        }
+
+        .set-indicator .set-sub {
+            font-size: 0.75rem;
+            color: #E0E0E0;
+        }
+
+        .game-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            background: linear-gradient(to bottom, #111e38, #1b2a4a);
+            border: 4px solid #FFD700;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Pantalla de Inicio */
+        #startOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 16, 32, 0.88);
+            backdrop-filter: blur(4px);
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 15;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #startOverlay h2 {
+            font-size: 3.1rem;
+            margin: 0 0 18px 0;
+            color: #FFD700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+            animation: pulseStart 1.4s ease-in-out infinite;
+        }
+
+        .char-choices {
+            display: flex;
+            gap: 22px;
+            margin-bottom: 18px;
+        }
+
+        .char-card {
+            padding: 12px 22px;
+            border-radius: 16px;
+            border: 3px solid rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.08);
+            font-size: 1.05rem;
+            font-weight: bold;
+            transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .char-card.selected-green {
+            border-color: #00E676;
+            background: rgba(0, 230, 118, 0.22);
+            transform: scale(1.05);
+            color: #A7FFEB;
+        }
+
+        .char-card.selected-pink {
+            border-color: #FF6EC7;
+            background: rgba(255, 110, 199, 0.22);
+            transform: scale(1.05);
+            color: #FFD1EE;
+        }
+
+        .start-hint {
+            font-size: 1rem;
+            color: #E0E0E0;
+        }
+
+        .start-hint span {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        @keyframes pulseStart {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.04); opacity: 0.86; }
+        }
+
+        /* Menú de Pausa */
+        #pauseOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 16, 32, 0.82);
+            backdrop-filter: blur(4px);
+            border-radius: 18px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        #pauseOverlay h2 {
+            font-size: 3rem;
+            margin: 0 0 25px 0;
+            color: #FFD700;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+        }
+
+        .pause-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 240px;
+        }
+
+        .pause-btn {
+            padding: 13px 20px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            color: #FFFFFF;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .pause-btn:hover {
+            transform: scale(1.06);
+        }
+
+        .pause-btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-resume {
+            background: linear-gradient(135deg, #00C853, #00E676);
+            color: #0b2414;
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #0077FF, #00C6FF);
+        }
+
+        .btn-exit {
+            background: linear-gradient(135deg, #FF1E56, #D50000);
+        }
+
+        .controls-info {
+            display: flex;
+            gap: 28px;
+            margin-top: 10px;
+            background: rgba(0, 0, 0, 0.45);
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .player-controls span {
+            color: #FFD700;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Voley 2D Arcade</h1>
+
+    <!-- Marcadores Redondos -->
+    <div class="scoreboard-container">
+        <div class="team-badge team-green">
+            <span class="sets-won-pill">Sets: <span id="sets1">0</span></span>
+            <span class="team-name" id="labelP1">Verde (Izq)</span>
+            <div class="score-circle" id="score1">0</div>
+        </div>
+
+        <div class="set-indicator">
+            <div class="set-title">SET <span id="currentSet">1</span> / 3</div>
+            <div class="set-sub">A 25 pts • Máx 3 toques</div>
+        </div>
+
+        <div class="team-badge team-pink">
+            <div class="score-circle" id="score2">0</div>
+            <span class="team-name" id="labelP2">Rosa (Der)</span>
+            <span class="sets-won-pill">Sets: <span id="sets2">0</span></span>
+        </div>
+    </div>
+
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="900" height="450"></canvas>
+
+        <!-- Pantalla de Inicio -->
+        <div id="startOverlay">
+            <h2>Press Enter To Start!</h2>
+            <div class="char-choices">
+                <div class="char-card selected-green" id="choice1">
+                    Pulsa <span>[1]</span> • Verde (Izquierda)
+                </div>
+                <div class="char-card" id="choice2">
+                    Pulsa <span>[2]</span> • Rosa (Derecha)
+                </div>
+            </div>
+            <div class="start-hint">
+                Elige tu personaje con <span>1</span> o <span>2</span> y pulsa <span>ENTER</span> para jugar
+            </div>
+        </div>
+
+        <!-- Menú de Pausa -->
+        <div id="pauseOverlay">
+            <h2>PAUSA</h2>
+            <div class="pause-buttons">
+                <button class="pause-btn btn-resume" onclick="resumeGame()">Reanudar</button>
+                <button class="pause-btn btn-restart" onclick="restartFromPause()">Reiniciar</button>
+                <button class="pause-btn btn-exit" onclick="exitGame()">Salir</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-info">
+        <div class="player-controls">
+            <strong>Verde (Izq):</strong><br>
+            Mover: <span>A / D</span> | Saltar: <span>Espacio</span> | Rematar: <span>E</span> | Plancha: <span>Shift</span>
+        </div>
+        <div class="player-controls">
+            <strong>Rosa (Der):</strong><br>
+            Mover: <span>Izq / Der</span> | Saltar: <span>Arriba</span> | Rematar: <span>Enter</span> | Plancha: <span>Flecha Abajo</span>
+        </div>
+        <div class="player-controls">
+            <strong>Sistema:</strong><br>
+            Pausar: <span>ESC</span>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const pauseOverlay = document.getElementById('pauseOverlay');
+        const startOverlay = document.getElementById('startOverlay');
+        const choice1El = document.getElementById('choice1');
+        const choice2El = document.getElementById('choice2');
+        const labelP1El = document.getElementById('labelP1');
+        const labelP2El = document.getElementById('labelP2');
+
+        // Estado del Torneo / Sets
+        const MAX_POINTS = 25;
+        const MAX_SETS = 3;
+        const MAX_TOUCHES = 3;
+
+        let score1 = 0;
+        let score2 = 0;
+        let sets1 = 0;
+        let sets2 = 0;
+        let currentSet = 1;
+
+        // Control de toques
+        let touches1 = 0;
+        let touches2 = 0;
+        let hitCooldown = 0;
+
+        // Estados de inicio, selección, pausa y celebración
+        let hasGameStarted = false;
+        let selectedHumanPlayer = 1; // 1 = Verde (Izquierda), 2 = Rosa (Derecha)
+        let isMenuPaused = false;
+        let gamePaused = false;
+        let setTimeoutId = null;
+        let bannerText = "";
+        let bannerSubtext = "";
+        let bannerColor = "#FFD700";
+        let matchOver = false;
+        let confettiParticles = [];
+
+        // Gravedad y físicas
+        const gravity = 0.6;
+        const ballGravity = gravity * 0.48;
+
+        // Jugador 1: Izquierda (Verde)
+        const p1 = {
+            x: 200,
+            y: 310,
+            width: 44,
+            height: 80,
+            jerseyColor: '#00C853',
+            trimColor: '#A7FFEB',
+            shortsColor: '#004D25',
+            skinColor: '#F5CBA7',
+            hairColor: '#2C1E16',
+            number: '10',
+            vx: 0,
+            vy: 0,
+            speed: 5.5 * 1.25,
+            jumpPower: -12.5,
+            isJumping: false,
+            isDiving: false,
+            diveTimer: 0,
+            diveCooldown: 0,
+            diveDir: 1,
+            stamina: 100,
+            maxStamina: 100,
+            animFrame: 0,
+            hitAnim: 0,
+            facing: 1,
+            isAI: false
+        };
+
+        // Jugador 2: Derecha (Rosa)
+        const p2 = {
+            x: 656,
+            y: 310,
+            width: 44,
+            height: 80,
+            jerseyColor: '#FF4EC4',
+            trimColor: '#FFD1EE',
+            shortsColor: '#880E4F',
+            skinColor: '#E0AC69',
+            hairColor: '#1A1A1A',
+            number: '7',
+            vx: 0,
+            vy: 0,
+            speed: 5.5 * 1.25,
+            jumpPower: -12.5,
+            isJumping: false,
+            isDiving: false,
+            diveTimer: 0,
+            diveCooldown: 0,
+            diveDir: -1,
+            stamina: 100,
+            maxStamina: 100,
+            animFrame: 0,
+            hitAnim: 0,
+            facing: -1,
+            isAI: true
+        };
+
+        // Estado interno de la IA (Nivel Medio)
+        const aiState = {
+            targetX: 210,
+            decisionTimer: 0,
+            errorOffset: 0,
+            hitDelayTimer: 0,
+            wantsToHit: false
+        };
+
+        // Pelota de vóley
+        const ball = {
+            x: 450,
+            y: 150,
+            radius: 15,
+            vx: 3.5,
+            vy: -3,
+            rotation: 0
+        };
+
+        // Red
+        const net = {
+            x: canvas.width / 2 - 5,
+            y: 275,
+            width: 10,
+            height: 175
+        };
+
+        // Teclas presionadas
+        const keys = {};
+        let p1HitPressed = false;
+        let p2HitPressed = false;
+
+        function applyCharacterSelection(humanPlayerNum) {
+            selectedHumanPlayer = humanPlayerNum;
+            p1.isAI = (humanPlayerNum !== 1);
+            p2.isAI = (humanPlayerNum !== 2);
+
+            // Más estamina máxima para la IA
+            p1.maxStamina = p1.isAI ? 180 : 100;
+            p1.stamina = p1.maxStamina;
+
+            p2.maxStamina = p2.isAI ? 180 : 100;
+            p2.stamina = p2.maxStamina;
+
+            if (humanPlayerNum === 1) {
+                choice1El.className = "char-card selected-green";
+                choice2El.className = "char-card";
+                labelP1El.innerText = "Verde (Tú)";
+                labelP2El.innerText = "Rosa (IA)";
+            } else {
+                choice1El.className = "char-card";
+                choice2El.className = "char-card selected-pink";
+                labelP1El.innerText = "Verde (IA)";
+                labelP2El.innerText = "Rosa (Tú)";
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            // Pantalla inicial: elegir con 1 o 2 y arrancar con Enter
+            if (!hasGameStarted) {
+                if (e.key === '1') {
+                    e.preventDefault();
+                    applyCharacterSelection(1);
+                } else if (e.key === '2') {
+                    e.preventDefault();
+                    applyCharacterSelection(2);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    hasGameStarted = true;
+                    startOverlay.style.display = 'none';
+                    p1HitPressed = false;
+                    p2HitPressed = false;
+                }
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                togglePauseMenu();
+                return;
+            }
+
+            if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+            }
+
+            // Rematar (solo si el jugador correspondiente es humano)
+            if ((e.key === 'e' || e.key === 'E') && !keys[e.key] && !p1.isAI) {
+                p1HitPressed = true;
+            }
+            if (e.key === 'Enter' && !keys[e.key] && !p2.isAI) {
+                p2HitPressed = true;
+            }
+
+            // Plancha (solo si el jugador correspondiente es humano)
+            if (e.key === 'Shift' && !isMenuPaused && !gamePaused && !p1.isAI) {
+                triggerDive(p1, 1);
+            }
+            if (e.key === 'ArrowDown' && !isMenuPaused && !gamePaused && !p2.isAI) {
+                triggerDive(p2, -1);
+            }
+
+            keys[e.key] = true;
+
+            if (matchOver && !isMenuPaused && (e.key === 'r' || e.key === 'R')) {
+                resetFullMatch();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Predicción de dónde caerá el balón en el campo de la IA
+        function predictBallLandingX(isLeftSide) {
+            let simX = ball.x;
+            let simY = ball.y;
+            let simVx = ball.vx;
+            let simVy = ball.vy;
+            const targetHeight = canvas.height - 65;
+
+            for (let i = 0; i < 140; i++) {
+                simVy += ballGravity;
+                simX += simVx;
+                simY += simVy;
+
+                if (simX - ball.radius < 0) {
+                    simX = ball.radius;
+                    simVx *= -1;
+                }
+                if (simX + ball.radius > canvas.width) {
+                    simX = canvas.width - ball.radius;
+                    simVx *= -1;
+                }
+                if (simY - ball.radius < 0) {
+                    simY = ball.radius;
+                    simVy *= -1;
+                }
+                if (
+                    simX + ball.radius > net.x &&
+                    simX - ball.radius < net.x + net.width &&
+                    simY + ball.radius > net.y
+                ) {
+                    simVx *= -1;
+                }
+
+                if (simY >= targetHeight && simVy > 0) {
+                    break;
+                }
+            }
+            return simX;
+        }
+
+        // Lógica de toma de decisiones de la IA (Nivel Medio) para p1 (izq) o p2 (der)
+        function updateAI(aiPlayer, isLeftSide) {
+            aiState.decisionTimer--;
+
+            const defaultBaseX = isLeftSide ? 210 : 690;
+            const defaultWaitX = isLeftSide ? 225 : 675;
+
+            // Recalcula su objetivo cada ~10 frames (simula tiempo de reacción humano)
+            if (aiState.decisionTimer <= 0) {
+                aiState.decisionTimer = 9 + Math.floor(Math.random() * 5);
+
+                const ballInOrNearSide = isLeftSide ? (ball.x < net.x + 30) : (ball.x > net.x - 20);
+                const ballComingToSide = isLeftSide ? (ball.vx < 0) : (ball.vx > 0);
+
+                if (ballInOrNearSide || ballComingToSide) {
+                    const predictedX = predictBallLandingX(isLeftSide);
+                    const landsInOwnSide = isLeftSide ? (predictedX < net.x) : (predictedX > net.x + net.width);
+                    if (landsInOwnSide) {
+                        // Margen de error humano de +-26px para que no sea infalible
+                        aiState.errorOffset = (Math.random() - 0.5) * 52;
+                        aiState.targetX = predictedX + aiState.errorOffset;
+                    } else {
+                        aiState.targetX = defaultWaitX;
+                    }
+                } else {
+                    aiState.targetX = defaultBaseX;
+                }
+            }
+
+            // Limitar objetivo dentro de su mitad de pista
+            const minX = isLeftSide ? 28 : net.x + net.width + aiPlayer.width / 2 + 12;
+            const maxX = isLeftSide ? net.x - aiPlayer.width / 2 - 12 : canvas.width - 28;
+            const clampedTargetX = Math.max(minX, Math.min(maxX, aiState.targetX));
+
+            const pCenterX = aiPlayer.x + aiPlayer.width / 2;
+            const pCenterY = aiPlayer.y + aiPlayer.height / 2;
+            const diffX = clampedTargetX - pCenterX;
+
+            if (!aiPlayer.isDiving) {
+                aiPlayer.vx = 0;
+                if (Math.abs(diffX) > 10) {
+                    const dir = Math.sign(diffX);
+                    aiPlayer.vx = dir * (aiPlayer.speed * 0.88);
+                    aiPlayer.facing = dir;
+                }
+
+                const distToBall = Math.hypot(pCenterX - ball.x, pCenterY - ball.y);
+                const ballInOwnSide = isLeftSide ? (ball.x < net.x - 10) : (ball.x > net.x + net.width + 10);
+
+                // Salto para rematar o interceptar balones altos en su campo
+                if (
+                    !aiPlayer.isJumping &&
+                    ballInOwnSide &&
+                    ball.y < 270 &&
+                    ball.y > 120 &&
+                    Math.abs(ball.x - pCenterX) < 65 &&
+                    ball.vy > -2
+                ) {
+                    if (Math.random() < 0.72) {
+                        aiPlayer.vy = aiPlayer.jumpPower;
+                        aiPlayer.isJumping = true;
+                    }
+                }
+
+                // Plancha defensiva cuando el balón está cayendo lejos y tiene estamina suficiente
+                if (
+                    !aiPlayer.isJumping &&
+                    aiPlayer.diveCooldown === 0 &&
+                    aiPlayer.stamina > 38 &&
+                    ballInOwnSide &&
+                    ball.y > 325 &&
+                    ball.vy > 1.5 &&
+                    distToBall > 72 &&
+                    distToBall < 145
+                ) {
+                    if (Math.random() < 0.45) {
+                        triggerDive(aiPlayer, Math.sign(ball.x - pCenterX) || (isLeftSide ? 1 : -1));
+                    }
+                }
+            }
+
+            // Decisión de golpeo/remate cuando el balón entra en rango
+            const distNow = Math.hypot((aiPlayer.x + aiPlayer.width / 2) - ball.x, (aiPlayer.y + aiPlayer.height / 2) - ball.y);
+            const ballReachable = isLeftSide ? (ball.x < net.x + 12) : (ball.x > net.x - 2);
+            if (hitCooldown === 0 && !aiPlayer.isDiving && distNow < 64 && ballReachable) {
+                if (aiState.hitDelayTimer === 0) {
+                    aiState.hitDelayTimer = 1 + Math.floor(Math.random() * 3);
+                } else {
+                    aiState.hitDelayTimer--;
+                    if (aiState.hitDelayTimer === 0) {
+                        aiState.wantsToHit = true;
+                    }
+                }
+            } else {
+                aiState.hitDelayTimer = 0;
+            }
+        }
+
+        // Iniciar movimiento de plancha
+        function triggerDive(player, defaultDir) {
+            if (player.isDiving || player.diveCooldown > 0 || player.stamina < 15) return;
+
+            player.isDiving = true;
+            player.diveTimer = 22;
+            player.diveCooldown = 35;
+
+            if (player.vx !== 0) {
+                player.diveDir = Math.sign(player.vx);
+            } else {
+                player.diveDir = defaultDir;
+            }
+
+            player.vx = player.diveDir * 11.5;
+            if (!player.isJumping) {
+                player.vy = -3.5;
+                player.isJumping = true;
+            }
+
+            // Consumo de estamina por tirarse en plancha (ligeramente menor para la IA)
+            const diveCost = player.isAI ? 16 : 24;
+            player.stamina = Math.max(0, player.stamina - diveCost);
+        }
+
+        // Funciones del Menú de Pausa
+        function togglePauseMenu() {
+            if (isMenuPaused) {
+                resumeGame();
+            } else {
+                isMenuPaused = true;
+                pauseOverlay.style.display = 'flex';
+            }
+        }
+
+        function resumeGame() {
+            isMenuPaused = false;
+            pauseOverlay.style.display = 'none';
+        }
+
+        function restartFromPause() {
+            if (setTimeoutId) {
+                clearTimeout(setTimeoutId);
+                setTimeoutId = null;
+            }
+            resumeGame();
+            resetFullMatch();
+        }
+
+        function exitGame() {
+            window.close();
+            document.body.innerHTML = `
+                <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; text-align:center;">
+                    <h1 style="font-size:2.8rem; color:#FFD700; margin-bottom:10px;">¡GRACIAS POR JUGAR!</h1>
+                    <p style="font-size:1.2rem; color:#FFFFFF;">Ya puedes cerrar esta pestaña del navegador.</p>
+                </div>
+            `;
+        }
+
+        function updateScoreboardDOM() {
+            document.getElementById('score1').innerText = score1;
+            document.getElementById('score2').innerText = score2;
+            document.getElementById('sets1').innerText = sets1;
+            document.getElementById('sets2').innerText = sets2;
+            document.getElementById('currentSet').innerText = currentSet;
+        }
+
+        // Saque normal y directo que siempre cruza la red hacia el campo contrario
+        function resetPositions(servingPlayer) {
+            touches1 = 0;
+            touches2 = 0;
+            hitCooldown = 0;
+
+            p1.x = 180;
+            p1.y = canvas.height - p1.height;
+            p1.vx = 0;
+            p1.vy = 0;
+            p1.isDiving = false;
+            p1.diveTimer = 0;
+
+            p2.x = 676;
+            p2.y = canvas.height - p2.height;
+            p2.vx = 0;
+            p2.vy = 0;
+            p2.isDiving = false;
+            p2.diveTimer = 0;
+
+            aiState.targetX = p1.isAI ? 210 : 690;
+            aiState.decisionTimer = 6;
+            aiState.hitDelayTimer = 0;
+            aiState.wantsToHit = false;
+
+            const startX = servingPlayer === 1 ? 150 : canvas.width - 150;
+            const startY = 170;
+            const targetX = servingPlayer === 1 ? 660 : 240;
+            const initialVy = -8.0;
+
+            const groundY = canvas.height - ball.radius;
+            const deltaY = groundY - startY;
+            const discriminant = (initialVy * initialVy) + (2 * ballGravity * deltaY);
+            const flightFrames = (-initialVy + Math.sqrt(discriminant)) / ballGravity;
+
+            ball.x = startX;
+            ball.y = startY;
+            ball.vx = (targetX - startX) / flightFrames;
+            ball.vy = initialVy;
+        }
+
+        function resetFullMatch() {
+            score1 = 0;
+            score2 = 0;
+            sets1 = 0;
+            sets2 = 0;
+            currentSet = 1;
+            matchOver = false;
+            gamePaused = false;
+            confettiParticles = [];
+            p1.stamina = p1.maxStamina;
+            p2.stamina = p2.maxStamina;
+            updateScoreboardDOM();
+            resetPositions(1);
+        }
+
+        // Sistema de Confeti
+        function spawnConfetti() {
+            confettiParticles = [];
+            const colors = ['#FFD700', '#00E5FF', '#FF1E56', '#00FF88', '#FF8C00', '#FFFFFF'];
+            for (let i = 0; i < 180; i++) {
+                confettiParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * -canvas.height,
+                    w: Math.random() * 10 + 6,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: Math.random() * 3 + 2,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.2
+                });
+            }
+        }
+
+        function updateConfetti() {
+            for (let c of confettiParticles) {
+                c.x += c.vx;
+                c.y += c.vy;
+                c.angle += c.spin;
+                if (c.y > canvas.height) {
+                    c.y = -10;
+                    c.x = Math.random() * canvas.width;
+                }
+            }
+        }
+
+        function drawConfetti() {
+            for (let c of confettiParticles) {
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.rotate(c.angle);
+                ctx.fillStyle = c.color;
+                ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+                ctx.restore();
+            }
+        }
+
+        function checkSetWinner() {
+            if (score1 >= MAX_POINTS || score2 >= MAX_POINTS) {
+                const greenWonSet = score1 >= MAX_POINTS;
+                if (greenWonSet) sets1++;
+                else sets2++;
+
+                updateScoreboardDOM();
+                gamePaused = true;
+                spawnConfetti();
+
+                if (sets1 === 2 || sets2 === 2 || currentSet >= MAX_SETS) {
+                    matchOver = true;
+                    if (sets1 > sets2) {
+                        bannerText = "¡EQUIPO VERDE GANA EL SET Y EL PARTIDO!";
+                        bannerColor = "#00E676";
+                    } else {
+                        bannerText = "¡EQUIPO ROSA GANA EL SET Y EL PARTIDO!";
+                        bannerColor = "#FF6EC7";
+                    }
+                    bannerSubtext = `Resultado Final de Sets: Verde ${sets1} - ${sets2} Rosa | Pulsa 'R' para volver a jugar`;
+                } else {
+                    if (greenWonSet) {
+                        bannerText = "¡EL EQUIPO VERDE HA GANADO EL SET!";
+                        bannerColor = "#00E676";
+                    } else {
+                        bannerText = "¡EL EQUIPO ROSA HA GANADO EL SET!";
+                        bannerColor = "#FF6EC7";
+                    }
+                    bannerSubtext = "Preparando siguiente set...";
+
+                    setTimeoutId = setTimeout(() => {
+                        score1 = 0;
+                        score2 = 0;
+                        currentSet++;
+                        p1.stamina = p1.maxStamina;
+                        p2.stamina = p2.maxStamina;
+                        updateScoreboardDOM();
+                        confettiParticles = [];
+                        gamePaused = false;
+                        resetPositions(greenWonSet ? 2 : 1);
+                    }, 4000);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        function awardPoint(team) {
+            if (team === 1) {
+                score1++;
+                updateScoreboardDOM();
+                if (!checkSetWinner()) {
+                    resetPositions(1);
+                }
+            } else {
+                score2++;
+                updateScoreboardDOM();
+                if (!checkSetWinner()) {
+                    resetPositions(2);
+                }
+            }
+        }
+
+        // Calcular fuerza del golpeo en función de la estamina actual (entre 45% y 100% de potencia)
+        function getHitPowerMultiplier(player) {
+            const staminaRatio = player.stamina / player.maxStamina;
+            return 0.45 + 0.55 * staminaRatio;
+        }
+
+        // Ejecutar golpeo (por botón de remate o por contacto en plancha)
+        function executeHit(player, teamNumber, isDiveSave = false) {
+            if (teamNumber === 1) {
+                touches1++;
+                touches2 = 0;
+                if (touches1 > MAX_TOUCHES) {
+                    awardPoint(2);
+                    return;
+                }
+            } else {
+                touches2++;
+                touches1 = 0;
+                if (touches2 > MAX_TOUCHES) {
+                    awardPoint(1);
+                    return;
+                }
+            }
+
+            hitCooldown = 14;
+            player.hitAnim = 15;
+
+            const powerFactor = getHitPowerMultiplier(player);
+            const direction = teamNumber === 1 ? 1 : -1;
+
+            if (isDiveSave) {
+                ball.vx = direction * (6.2 * powerFactor);
+                ball.vy = -10.8 * powerFactor;
+            } else {
+                ball.vx = direction * (9.2 * powerFactor);
+                ball.vy = -9.6 * powerFactor;
+                const hitCost = player.isAI ? 10 : 16;
+                player.stamina = Math.max(0, player.stamina - hitCost);
+            }
+        }
+
+        function updatePlayerPhysics(p, isLeftSide) {
+            // Recarga gradual de estamina (más rápida para la IA)
+            if (!p.isDiving && p.hitAnim === 0) {
+                const regenRate = p.isAI ? 0.32 : 0.16;
+                p.stamina = Math.min(p.maxStamina, p.stamina + regenRate);
+            }
+
+            if (p.diveCooldown > 0) p.diveCooldown--;
+            if (p.hitAnim > 0) p.hitAnim--;
+
+            if (p.isDiving) {
+                p.diveTimer--;
+                p.vx *= 0.94;
+                if (p.diveTimer <= 0) {
+                    p.isDiving = false;
+                }
+            } else if (p.isAI) {
+                updateAI(p, isLeftSide);
+            } else {
+                // Control humano
+                p.vx = 0;
+                if (isLeftSide) {
+                    if (keys['a'] || keys['A']) { p.vx = -p.speed; p.facing = -1; }
+                    if (keys['d'] || keys['D']) { p.vx = p.speed; p.facing = 1; }
+                    if (keys[' '] && !p.isJumping) {
+                        p.vy = p.jumpPower;
+                        p.isJumping = true;
+                    }
+                } else {
+                    if (keys['ArrowLeft']) { p.vx = -p.speed; p.facing = -1; }
+                    if (keys['ArrowRight']) { p.vx = p.speed; p.facing = 1; }
+                    if (keys['ArrowUp'] && !p.isJumping) {
+                        p.vy = p.jumpPower;
+                        p.isJumping = true;
+                    }
+                }
+            }
+
+            // Animación piernas
+            if (Math.abs(p.vx) > 0.5 && !p.isJumping && !p.isDiving) p.animFrame += 0.28;
+            else if (!p.isJumping) p.animFrame = 0;
+
+            // Gravedad y posición
+            p.vy += gravity;
+            p.x += p.vx;
+            p.y += p.vy;
+
+            // Límites del campo
+            if (isLeftSide) {
+                if (p.x < 0) p.x = 0;
+                if (p.x + p.width > net.x - 5) p.x = net.x - 5 - p.width;
+            } else {
+                if (p.x < net.x + net.width + 5) p.x = net.x + net.width + 5;
+                if (p.x + p.width > canvas.width) p.x = canvas.width - p.width;
+            }
+
+            if (p.y + p.height > canvas.height) {
+                p.y = canvas.height - p.height;
+                p.vy = 0;
+                p.isJumping = false;
+            }
+        }
+
+        function update() {
+            if (!hasGameStarted || isMenuPaused) return;
+
+            if (gamePaused) {
+                updateConfetti();
+                aiState.wantsToHit = false;
+                p1HitPressed = false;
+                p2HitPressed = false;
+                return;
+            }
+
+            if (hitCooldown > 0) hitCooldown--;
+
+            updatePlayerPhysics(p1, true);
+            updatePlayerPhysics(p2, false);
+
+            // --- Movimiento de la Pelota ---
+            ball.vy += ballGravity;
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+            ball.rotation += ball.vx * 0.04;
+
+            // Rebote paredes y techo
+            if (ball.x - ball.radius < 0) {
+                ball.x = ball.radius;
+                ball.vx *= -1;
+            }
+            if (ball.x + ball.radius > canvas.width) {
+                ball.x = canvas.width - ball.radius;
+                ball.vx *= -1;
+            }
+            if (ball.y - ball.radius < 0) {
+                ball.y = ball.radius;
+                ball.vy *= -1;
+            }
+
+            // Colisión con la Red
+            if (
+                ball.x + ball.radius > net.x &&
+                ball.x - ball.radius < net.x + net.width &&
+                ball.y + ball.radius > net.y
+            ) {
+                ball.vx *= -1;
+                if (ball.x < net.x) ball.x = net.x - ball.radius;
+                else ball.x = net.x + net.width + ball.radius;
+            }
+
+            // --- Interacción con el Balón ---
+            const hitReach = 68;
+
+            // Jugador 1 (Verde - Izquierda)
+            const distP1 = Math.hypot((p1.x + p1.width / 2) - ball.x, (p1.y + p1.height / 2) - ball.y);
+            if (hitCooldown === 0) {
+                if (p1.isAI) {
+                    if (p1.isDiving && distP1 < hitReach + 12) {
+                        executeHit(p1, 1, true);
+                    } else if (aiState.wantsToHit && distP1 < hitReach) {
+                        executeHit(p1, 1, false);
+                    }
+                } else {
+                    if (p1.isDiving && distP1 < hitReach + 12) {
+                        executeHit(p1, 1, true);
+                    } else if (p1HitPressed || keys['e'] || keys['E']) {
+                        if (distP1 < hitReach) {
+                            executeHit(p1, 1, false);
+                        } else if (p1HitPressed) {
+                            p1.stamina = Math.max(0, p1.stamina - 6);
+                            p1.hitAnim = 10;
+                        }
+                    }
+                }
+            }
+
+            // Jugador 2 (Rosa - Derecha)
+            const distP2 = Math.hypot((p2.x + p2.width / 2) - ball.x, (p2.y + p2.height / 2) - ball.y);
+            if (hitCooldown === 0) {
+                if (p2.isAI) {
+                    if (p2.isDiving && distP2 < hitReach + 12) {
+                        executeHit(p2, 2, true);
+                    } else if (aiState.wantsToHit && distP2 < hitReach) {
+                        executeHit(p2, 2, false);
+                    }
+                } else {
+                    if (p2.isDiving && distP2 < hitReach + 12) {
+                        executeHit(p2, 2, true);
+                    } else if (p2HitPressed || keys['Enter']) {
+                        if (distP2 < hitReach) {
+                            executeHit(p2, 2, false);
+                        } else if (p2HitPressed) {
+                            p2.stamina = Math.max(0, p2.stamina - 6);
+                            p2.hitAnim = 10;
+                        }
+                    }
+                }
+            }
+
+            aiState.wantsToHit = false;
+            p1HitPressed = false;
+            p2HitPressed = false;
+
+            // --- Caída de la pelota al suelo ---
+            if (ball.y + ball.radius >= canvas.height) {
+                if (ball.x < canvas.width / 2) {
+                    awardPoint(2);
+                } else {
+                    awardPoint(1);
+                }
+            }
+        }
+
+        // Dibujar Barra de Estamina sobre el jugador (solo para jugadores humanos)
+        function drawStaminaBar(centerX, topY, stamina, maxStamina) {
+            const barWidth = 48;
+            const barHeight = 6;
+            const x = centerX - barWidth / 2;
+            const y = topY;
+            const pct = stamina / maxStamina;
+
+            ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+            ctx.beginPath();
+            ctx.roundRect(x - 1, y - 1, barWidth + 2, barHeight + 2, 4);
+            ctx.fill();
+
+            if (pct > 0.55) ctx.fillStyle = "#00E676";
+            else if (pct > 0.25) ctx.fillStyle = "#FFD700";
+            else ctx.fillStyle = "#FF1E56";
+
+            ctx.beginPath();
+            ctx.roundRect(x, y, barWidth * pct, barHeight, 3);
+            ctx.fill();
+        }
+
+        // Dibujar Jugador Animado (de pie o en plancha)
+        function drawVolleyballPlayer(p, touchesCount) {
+            ctx.save();
+            const centerX = p.x + p.width / 2;
+            const bottomY = p.y + p.height;
+
+            // Barra de Estamina (oculta para la IA) y Contador de Toques
+            const uiBaseY = p.isDiving ? bottomY - 45 : p.y - 10;
+            if (!p.isAI) {
+                drawStaminaBar(centerX, uiBaseY - 12, p.stamina, p.maxStamina);
+            }
+
+            const touchesTextY = p.isAI ? uiBaseY - 8 : uiBaseY - 17;
+            ctx.font = "bold 12px 'Segoe UI', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = touchesCount === 3 ? "#FF4B6E" : "#FFFFFF";
+            ctx.fillText(`Toques: ${touchesCount}/${MAX_TOUCHES}`, centerX, touchesTextY);
+
+            // Sombra en el suelo
+            const groundDist = canvas.height - bottomY;
+            const shadowScale = Math.max(0.4, 1 - groundDist / 250);
+            ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+            ctx.beginPath();
+            ctx.ellipse(centerX, canvas.height - 3, (p.isDiving ? 36 : 22) * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Si está tirándose en plancha, rotamos el personaje horizontalmente
+            if (p.isDiving) {
+                ctx.translate(centerX, bottomY - 16);
+                ctx.rotate((p.diveDir * Math.PI) / 2.2);
+                ctx.translate(-centerX, -(bottomY - 40));
+            }
+
+            // Movimiento de piernas
+            let leftLegOffset = 0;
+            let rightLegOffset = 0;
+            if (p.isJumping || p.isDiving) {
+                leftLegOffset = -6;
+                rightLegOffset = 6;
+            } else if (Math.abs(p.vx) > 0.5) {
+                leftLegOffset = Math.sin(p.animFrame) * 8;
+                rightLegOffset = -Math.sin(p.animFrame) * 8;
+            }
+
+            // Pierna Izquierda + Rodillera + Zapatilla
+            ctx.fillStyle = p.skinColor;
+            ctx.fillRect(centerX - 13, bottomY - 26 + leftLegOffset * 0.4, 9, 20);
+            ctx.fillStyle = "#111111";
+            ctx.fillRect(centerX - 14, bottomY - 19 + leftLegOffset * 0.4, 11, 6);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.roundRect(centerX - 15, bottomY - 7 + leftLegOffset * 0.4, 13, 7, 3);
+            ctx.fill();
+
+            // Pierna Derecha + Rodillera + Zapatilla
+            ctx.fillStyle = p.skinColor;
+            ctx.fillRect(centerX + 4, bottomY - 26 + rightLegOffset * 0.4, 9, 20);
+            ctx.fillStyle = "#111111";
+            ctx.fillRect(centerX + 3, bottomY - 19 + rightLegOffset * 0.4, 11, 6);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.roundRect(centerX + 2, bottomY - 7 + rightLegOffset * 0.4, 13, 7, 3);
+            ctx.fill();
+
+            // Pantalón corto de vóley
+            ctx.fillStyle = p.shortsColor;
+            ctx.beginPath();
+            ctx.roundRect(centerX - 16, bottomY - 36, 32, 14, 4);
+            ctx.fill();
+
+            // Camiseta de equipación
+            ctx.fillStyle = p.jerseyColor;
+            ctx.beginPath();
+            ctx.roundRect(centerX - 17, bottomY - 60, 34, 26, 6);
+            ctx.fill();
+
+            // Franja lateral decorativa
+            ctx.fillStyle = p.trimColor;
+            ctx.fillRect(centerX - 17, bottomY - 40, 34, 4);
+
+            // Dorsal en la camiseta
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "bold 13px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(p.number, centerX, bottomY - 43);
+
+            // Brazos animados
+            ctx.strokeStyle = p.skinColor;
+            ctx.lineWidth = 7;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            if (p.hitAnim > 0 || p.isJumping || p.isDiving) {
+                ctx.moveTo(centerX - 15, bottomY - 54);
+                ctx.lineTo(centerX - 22, bottomY - 78);
+                ctx.moveTo(centerX + 15, bottomY - 54);
+                ctx.lineTo(centerX + 22, bottomY - 78);
+            } else {
+                const armSwing = Math.sin(p.animFrame) * 6;
+                ctx.moveTo(centerX - 16, bottomY - 54);
+                ctx.lineTo(centerX - 22, bottomY - 36 + armSwing);
+                ctx.moveTo(centerX + 16, bottomY - 54);
+                ctx.lineTo(centerX + 22, bottomY - 36 - armSwing);
+            }
+            ctx.stroke();
+
+            // Cabeza
+            const headY = bottomY - 72;
+            ctx.fillStyle = p.skinColor;
+            ctx.beginPath();
+            ctx.arc(centerX, headY, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pelo
+            ctx.fillStyle = p.hairColor;
+            ctx.beginPath();
+            ctx.arc(centerX, headY - 3, 13, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            // Cinta deportiva en la frente
+            ctx.fillStyle = p.trimColor;
+            ctx.fillRect(centerX - 12, headY - 6, 24, 4);
+
+            // Ojos mirando hacia la red
+            ctx.fillStyle = "#111111";
+            const eyeOffset = p === p1 ? 4 : -4;
+            ctx.beginPath();
+            ctx.arc(centerX + eyeOffset, headY - 1, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Dibujar Pelota de Voleibol
+        function drawVolleyball() {
+            ctx.save();
+            ctx.translate(ball.x, ball.y);
+            ctx.rotate(ball.rotation);
+
+            ctx.fillStyle = "#FFFDF0";
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#0066FF";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.radius - 2, -0.5, 1.5);
+            ctx.stroke();
+
+            ctx.strokeStyle = "#FFD700";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.radius - 2, 2.2, 4.2);
+            ctx.stroke();
+
+            ctx.strokeStyle = "#222";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Línea central punteada
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.setLineDash([8, 8]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Suelo de pista
+            ctx.fillStyle = "rgba(255, 215, 0, 0.25)";
+            ctx.fillRect(0, canvas.height - 4, canvas.width, 4);
+
+            // Red de voleibol
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(net.x, net.y, net.width, net.height);
+            ctx.fillStyle = "#FFD700";
+            ctx.fillRect(net.x - 2, net.y, net.width + 4, 8);
+
+            // Dibujar Jugadores
+            drawVolleyballPlayer(p1, touches1);
+            drawVolleyballPlayer(p2, touches2);
+
+            // Dibujar Pelota
+            drawVolleyball();
+
+            // Cartel de fin de set / confeti
+            if (gamePaused) {
+                drawConfetti();
+
+                ctx.fillStyle = "rgba(10, 18, 36, 0.78)";
+                ctx.beginPath();
+                ctx.roundRect(60, canvas.height / 2 - 75, canvas.width - 120, 150, 25);
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = bannerColor;
+                ctx.stroke();
+
+                ctx.fillStyle = bannerColor;
+                ctx.font = "900 34px 'Segoe UI', sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(bannerText, canvas.width / 2, canvas.height / 2 - 15);
+
+                ctx.fillStyle = "#FFFFFF";
+                ctx.font = "bold 18px 'Segoe UI', sans-serif";
+                ctx.fillText(bannerSubtext, canvas.width / 2, canvas.height / 2 + 32);
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // Configurar selección inicial y posiciones listas para sacar al pulsar Enter
+        applyCharacterSelection(1);
+        resetPositions(1);
+        loop();
+    </script>
+</body>
+</html>
